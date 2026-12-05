@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La clinique du code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE talk technique de 30 min, ton clinique : précis, aéré, un peu d'humour dans les libellés
+   IDEA le dossier médical d'un service hospitalier : tracé ECG, ordonnance, triage par couleur
+   PICTURE chaque diapo porte un schéma animé (filets, goulot, boucle, ordonnance), le tracé ECG relie les parties
+   COLOUR blanc clinique, encre vert sombre, champ « blouse » #0f6b63, triage rouge / orange / jaune / vert
+   TYPE Archivo 800 pour les titres, Inter pour le texte
+   LAYOUT scène 16:9 fixe (1600×900) mise à l'échelle, titre en haut à gauche, schéma sur la largeur */
+:root{color-scheme:light;--paper:#ffffff;--ink:#10201f;--soft:#4b5f5c;--scrub:#0f6b63;--scrub2:#0a4f49;--mint:#e3f2ee;--line:#cfdcd9;--red:#d92d2d;--orange:#ec7d0b;--yellow:#e8b923;--green:#2b9348;--bg:#0b2e2b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+#viewport{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;background:var(--paper);overflow:hidden;box-shadow:0 0 0 1px #0003}
+.slide{position:absolute;inset:0;padding:72px 96px 96px;display:none;flex-direction:column}
+.slide.cur{display:flex}
+.slide.dark{background:var(--scrub);color:#fff}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;letter-spacing:-.02em;line-height:1.05;text-wrap:balance}
+h2{font-size:60px;font-weight:800;max-width:1250px}
+h3{font-size:30px;font-weight:700}
+p{margin:0}
+.lead{font-size:30px;line-height:1.35;color:var(--soft);max-width:1100px;margin-top:22px}
+.dark .lead{color:#d5ece7}
+.big{font-size:34px;line-height:1.3}
+.small{font-size:20px;color:var(--soft)}
+.tag{display:inline-block;font:600 18px/1 Inter;padding:9px 14px;border-radius:99px;background:var(--mint);color:var(--scrub2)}
+.tag.w{background:#fff3;color:#fff}
+.tag.red{background:#fde4e4;color:#8f1414}
+.row{display:flex;gap:28px;align-items:stretch}
+.grow{flex:1}
+.mt{margin-top:40px}
+.fill{flex:1;position:relative;margin-top:28px}
+svg text{font-family:Inter,sans-serif}
+[data-s]{opacity:0;transform:translateY(18px);transition:opacity .5s cubic-bezier(.2,.7,.2,1),transform .65s cubic-bezier(.16,1,.3,1)}
+[data-s].on{opacity:1;transform:none}
+.ecg path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* cartes */
+.card{background:#fff;border:2px solid var(--line);border-radius:22px;padding:30px 32px}
+.card.mint{background:var(--mint);border-color:transparent}
+.card h3{margin-bottom:12px}
+.card p{font-size:23px;line-height:1.4;color:var(--soft)}
+/* titre */
+#s-title{justify-content:flex-start;padding-top:120px;background:var(--scrub);color:#fff}
+#s-title h1{font-size:132px;font-weight:800;letter-spacing:-.035em}
+#s-title .lead{font-size:36px;color:#d5ece7}
+.cross{width:84px;height:84px;margin-bottom:34px}
+/* intercalaires */
+.divider{justify-content:center}
+.divider h1{font-size:120px;font-weight:800}
+.divider .lead{font-size:34px}
+.divider .part{font:600 24px Inter;color:#bfe3dc;margin-top:26px}
+.ecgband{position:absolute;left:0;right:0;bottom:70px;height:190px}
+.ecgband svg{width:100%;height:100%}
+/* sommaire */
+.folders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;margin-top:56px;flex:1}
+.folder{position:relative;background:var(--mint);border-radius:0 22px 22px 22px;padding:40px 36px;margin-top:40px}
+.folder::before{content:attr(data-tab);position:absolute;left:0;top:-40px;height:40px;padding:8px 22px;border-radius:16px 16px 0 0;background:var(--mint);font:600 18px/24px Inter;color:var(--scrub2)}
+.folder h3{font-size:40px;margin-bottom:16px}
+.folder p{font-size:24px;line-height:1.4;color:var(--soft)}
+.folder.f3{background:#fdebe4}.folder.f3::before{background:#fdebe4;color:#8a2c0d}
+/* réflexes */
+.codepane{background:#f4f8f7;border-radius:22px;padding:34px 38px;position:relative;height:100%}
+.cl{height:16px;border-radius:8px;background:#c8d8d4;margin:14px 0}
+.chip{display:inline-flex;align-items:center;gap:10px;font:700 26px Archivo,Inter,sans-serif;padding:14px 22px;border-radius:14px;background:#fff;border:2px solid var(--scrub);color:var(--scrub2);box-shadow:0 6px 0 #0f6b6322}
+.chips{position:absolute;inset:0;padding:34px}
+.chips .chip{position:absolute}
+.clock{display:flex;align-items:center;gap:18px;font:700 30px Archivo,Inter,sans-serif;color:var(--red)}
+/* parcours */
+.route{position:relative;height:330px;margin-top:70px}
+.route .track{position:absolute;left:30px;right:30px;top:120px;height:8px;background:var(--line);border-radius:4px}
+.stations{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.st{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.st .dot{width:64px;height:64px;border-radius:50%;background:#fff;border:6px solid var(--line);margin-top:92px;position:relative;z-index:1}
+.st b{font:700 26px Archivo,Inter,sans-serif}
+.st span{font-size:19px;color:var(--soft);max-width:200px}
+.st.hot .dot{width:110px;height:110px;margin-top:69px;border-color:var(--scrub);background:var(--mint)}
+.st.hot .dot::after{content:"";position:absolute;inset:26px;background:var(--scrub);clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
+.st.hot b{color:var(--scrub)}
+.token{position:absolute;top:0;left:0;width:32px;height:32px;border-radius:50%;background:var(--orange);z-index:2;box-shadow:0 0 0 8px #ec7d0b33}
+.pulse{position:absolute;border-radius:50%;border:4px solid var(--scrub);opacity:0;pointer-events:none}
+/* filets */
+.nets{display:grid;grid-template-columns:minmax(0,1fr) 760px;gap:50px;flex:1;margin-top:20px}
+.netlabels{display:flex;flex-direction:column;justify-content:space-around;padding:20px 0}
+.nl h3{font-size:32px}
+.nl p{font-size:21px;color:var(--soft);margin-top:6px;line-height:1.4}
+.nl .k{font:600 17px Inter;text-transform:none;color:var(--scrub);margin-bottom:6px;display:block}
+.nl.n3 .k{color:var(--red)}
+#netsvg{width:100%;height:100%}
+/* goulot */
+#necksvg{width:100%;height:100%}
+.pillrow{display:flex;gap:24px;margin-top:20px}
+/* interrupteur */
+.switch{width:300px;height:150px;border-radius:75px;background:#d7e2df;position:relative;transition:background .5s}
+.switch i{position:absolute;top:15px;left:15px;width:120px;height:120px;border-radius:50%;background:#fff;box-shadow:0 8px 20px #0003;transition:transform .7s cubic-bezier(.34,1.56,.64,1)}
+.at1 .switch{background:var(--scrub)}
+.at1 .switch i{transform:translateX(150px)}
+/* service */
+.wings{display:grid;grid-template-columns:1.25fr 1fr 1.25fr;gap:26px;flex:1;margin-top:40px}
+.wing{border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.wing.a{background:var(--mint)}
+.wing.b{background:#fff4e0}
+.wing.c{background:#eef0f8}
+.wing h3{font-size:30px}
+.wing .w-sub{font-size:19px;color:var(--soft);margin-top:-8px}
+.doc{display:flex;align-items:center;gap:16px;background:#fff;border-radius:16px;padding:16px 18px}
+.doc svg{flex:none;width:54px;height:54px}
+.doc b{font:700 24px Archivo,Inter,sans-serif;display:block}
+.doc span{font-size:17px;color:var(--soft)}
+.ro{margin-left:auto;font:600 15px Inter;padding:6px 10px;border-radius:8px;background:#e7efed;color:var(--scrub2);white-space:nowrap}
+.ro.rw{background:#fde4e4;color:#8f1414}
+.arrow-d{align-self:center;font:700 30px Archivo,Inter,sans-serif;color:var(--scrub)}
+/* praticien */
+.prac{display:grid;grid-template-columns:420px minmax(0,1fr);gap:56px;flex:1;margin-top:36px}
+.badge{background:var(--scrub);color:#fff;border-radius:28px;padding:40px 36px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.badge svg.ic{width:120px;height:120px}
+.badge h3{font-size:44px}
+.badge p{font-size:23px;color:#d5ece7;line-height:1.4}
+.badge .tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.checks{display:flex;flex-direction:column;gap:18px;justify-content:center}
+.ck{display:flex;align-items:center;gap:22px;font-size:29px;line-height:1.25;padding:16px 22px;border-radius:16px;background:#f4f8f7}
+.ck svg{flex:none;width:40px;height:40px}
+.ck svg path{stroke-dasharray:40;stroke-dashoffset:40;transition:stroke-dashoffset .5s .25s}
+.ck.on svg path{stroke-dashoffset:0}
+/* bulles */
+.bubbles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;flex:1;align-content:center}
+.bub{background:#f1f5f4;border-radius:28px 28px 28px 6px;padding:44px 46px;font-size:42px;line-height:1.35;font-weight:500;position:relative}
+.bub em{font-style:normal;background:#ffe98a;padding:0 6px;border-radius:6px}
+.when{font:700 26px Archivo,Inter,sans-serif;color:var(--scrub);margin-bottom:18px}
+.dim{color:#90a3a0}
+/* orchestration */
+#orchsvg{width:100%;height:100%}
+.scopes{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+/* force faiblesse */
+.ff{display:grid;grid-template-columns:minmax(0,1fr) 420px minmax(0,1fr);gap:36px;flex:1;margin-top:40px;align-items:center}
+.ff .card h3{font-size:34px}
+#convsvg{width:100%;height:340px}
+/* citation */
+.quote{font:800 96px/1.05 Archivo,Inter,sans-serif;letter-spacing:-.03em;max-width:1300px}
+.quote span{color:var(--scrub)}
+/* ordonnance */
+.rx{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:50px;margin-top:50px;align-items:start}
+.pad{background:#fff;border:2px solid var(--line);border-radius:18px;padding:30px 40px;box-shadow:0 18px 0 -8px #e3f2ee,0 34px 0 -16px #cfe6e0}
+.padh{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--line);padding-bottom:16px;margin-bottom:10px}
+.padh b{font:800 36px Archivo,Inter,sans-serif;color:var(--scrub)}
+.padh span{font-size:18px;color:var(--soft)}
+.li{display:grid;grid-template-columns:70px 30px minmax(0,1fr) auto;align-items:center;gap:16px;padding:20px 0;border-bottom:1px dashed var(--line);font-size:25px}
+.li code{font:600 20px ui-monospace,Menlo,monospace;color:var(--soft)}
+.li .sev{width:24px;height:24px;border-radius:50%}
+.li .loc{font-size:18px;color:var(--soft);white-space:nowrap}
+.scale{display:flex;flex-direction:column;justify-content:center;gap:0}
+.scale .bar{width:34px;flex:1;max-height:440px;border-radius:17px;background:linear-gradient(var(--red),var(--orange),var(--yellow),var(--green))}
+.scale .lab{display:grid;grid-template-columns:34px minmax(0,1fr);gap:20px;height:420px}
+.scale .lab div:last-child{display:flex;flex-direction:column;justify-content:space-between;font:700 24px Archivo,Inter,sans-serif}
+.sample{font-size:16px;color:var(--soft);margin-top:14px}
+/* agrégation */
+.merge{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1.4fr);gap:24px;margin-top:70px;align-items:center}
+.mini{background:#fff;border:2px solid var(--line);border-radius:16px;padding:24px 28px;font-size:24px}
+.mini b{font:800 24px Archivo,Inter,sans-serif;color:var(--scrub);display:block;margin-bottom:6px}
+.mini+.mini{margin-top:22px}
+.merge .li{font-size:26px;grid-template-columns:60px 26px minmax(0,1fr) auto}
+.li .why{font:600 16px Inter;color:#8f1414;background:#fde4e4;padding:5px 10px;border-radius:8px;opacity:0;transition:opacity .4s}
+.li.x .txt{text-decoration:line-through;text-decoration-thickness:3px;color:#9aa9a6}
+.li.x .why{opacity:1}
+.li.x .sev{opacity:.3}
+.stamp{position:absolute;right:40px;bottom:30px;font:800 46px Archivo,Inter,sans-serif;color:var(--green);border:6px solid var(--green);border-radius:14px;padding:6px 22px;transform:rotate(-8deg) scale(1.6);opacity:0;transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .2s}
+.at3 .stamp{transform:rotate(-8deg) scale(1);opacity:1}
+/* chirurgien */
+.flow{display:flex;align-items:center;gap:26px;margin-top:90px}.flow .card p{font-size:25px}
+.flow .card{flex:1}
+.flow .arr{font:800 46px Archivo,Inter,sans-serif;color:var(--scrub)}
+.auto{display:flex;align-items:center;gap:34px;margin-top:90px;background:#f4f8f7;border-radius:24px;padding:30px 36px}
+.auto .switch{transform:scale(.6);transform-origin:left center;margin-right:-110px}
+/* boucle */
+.loop{display:grid;grid-template-columns:700px minmax(0,1fr);gap:56px;flex:1;margin-top:10px;align-items:center}
+#loopsvg{width:700px;height:640px}
+.counter{font:800 120px/1 Archivo,Inter,sans-serif;color:var(--scrub)}
+.exitbox{border-left:8px solid var(--green);padding:10px 0 10px 26px}
+/* spécialistes */
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:60px}
+.spec{border-radius:24px;padding:40px 36px 48px;display:flex;flex-direction:column;gap:14px;background:#eef0f8}
+.spec svg{width:96px;height:96px}
+.spec h3{font-size:42px}
+.spec p{font-size:27px;line-height:1.4;color:var(--soft)}
+.commons{display:flex;flex-wrap:wrap;gap:12px;margin-top:40px}
+/* radiologue */
+.radio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;flex:1;margin-top:34px}
+.churn .f{display:grid;grid-template-columns:300px minmax(0,1fr) 60px;gap:16px;align-items:center;font-size:21px;margin:12px 0}
+.churn .f code{font:500 19px ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.churn .f i{display:block;height:26px;border-radius:6px;background:var(--scrub);width:0;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.churn .f.hot i{background:var(--red)}
+.churn .f em{font-style:normal;font-weight:600;text-align:right}
+#cplsvg{width:100%;height:470px}
+/* immunologue */
+.immu{display:grid;grid-template-columns:420px minmax(0,1fr);gap:64px;flex:1;margin-top:30px;align-items:center}
+/* usage */
+#usesvg{width:100%;height:100%;position:absolute;inset:0}
+/* plugin */
+#plugsvg{width:100%;height:100%}
+/* balance */
+#balsvg{width:100%;height:100%}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:50px;flex:1;margin-top:30px}
+/* organisation */
+.mr{border-radius:22px;padding:38px 40px;border:3px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.mr.ok{border-color:var(--green);background:#ecf7ef}
+.mr.ko{border-color:var(--red);background:#fdf0ef}
+.mr h3{font-size:36px}
+.mr ul{margin:0;padding-left:30px;font-size:30px;line-height:1.5;color:var(--soft)}
+.agree{margin-top:70px;font:800 54px Archivo,Inter,sans-serif;color:var(--scrub)}
+/* futur */
+.future{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:20px;align-items:center;flex:1}.future .card{padding:50px 48px}.future .card h3{font-size:44px}.future .card p{font-size:32px}
+.future .arr{font:800 60px Archivo,Inter,sans-serif;color:var(--scrub);text-align:center}
+/* spectre */
+.spectrum{margin-top:150px}
+.spectrum .rail{height:18px;border-radius:9px;background:linear-gradient(90deg,var(--green),var(--yellow) 55%,var(--red))}
+.spectrum .ends{display:flex;justify-content:space-between;font:700 24px Archivo,Inter,sans-serif;margin-top:14px}
+.spectrum .pins{position:relative;height:120px;margin-bottom:12px}
+.pin{position:absolute;bottom:0;transform:translateX(-50%) translateY(18px)}
+.pin.on{transform:translateX(-50%)}
+.pin .chip{font-size:24px;white-space:nowrap}
+.pin.cliv .chip{border-color:var(--red);color:#8f1414;box-shadow:0 6px 0 #d92d2d22}
+.owner{display:flex;align-items:center;gap:30px;margin-top:120px;font:800 44px Archivo,Inter,sans-serif}
+.owner .from{color:#9aa9a6;text-decoration:line-through;text-decoration-thickness:4px}
+/* ecg final */
+.ecgwide{position:relative;height:300px;margin-top:40px}
+.ecgwide svg{width:100%;height:100%}
+/* interface */
+#bar{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:18px;padding:0 28px;z-index:20;pointer-events:none}
+#prog{flex:1;height:6px;border-radius:3px;background:#0f6b6322;overflow:hidden}
+#prog i{display:block;height:100%;background:var(--scrub);width:0;transition:width .4s}
+.dark~#bar #prog,#stage.ondark #prog{background:#ffffff33}
+#stage.ondark #prog i{background:#fff}
+#num{font:600 15px Inter;color:var(--soft);white-space:nowrap}
+#stage.ondark #num{color:#cfe8e3}
+#partname{font:600 15px Inter;color:var(--scrub);white-space:nowrap}
+#stage.ondark #partname{color:#fff}
+#nav{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:30}
+#nav button{width:48px;height:48px;border-radius:12px;border:0;background:#ffffff1f;color:#fff;font:700 22px Inter;cursor:pointer}
+#nav button:hover{background:#ffffff38}
+#nav button:focus-visible{outline:3px solid #fff}
+#notes{position:fixed;left:16px;right:140px;bottom:16px;max-height:34vh;overflow:auto;background:#0b2e2bf2;color:#e6f4f1;border-radius:14px;padding:16px 20px;font-size:16px;line-height:1.5;display:none;z-index:30}
+#notes.show{display:block}
+#notes b{color:#9fe0d4}
+#help{position:fixed;left:16px;top:12px;font-size:13px;color:#cfe8e3a0;z-index:30}
+
+/* ===== mode mobile : scène portrait 900×1600 ===== */
+#stage.m{width:900px;height:1600px}
+.m .slide{padding:64px 52px 110px}
+.m h2{font-size:62px}
+.m .lead{font-size:34px}
+.m .big{font-size:36px}
+.m .small{font-size:28px}
+.m .tag{font-size:22px}
+.m .row{flex-direction:column}
+.m .row>div[style*="width"]{width:auto!important}
+.m .card p{font-size:28px}
+.m #s-title{padding-top:300px}
+.m #s-title h1{font-size:112px}
+.m .divider h1{font-size:104px}
+.m .ecgband{bottom:180px;height:240px}
+.m .folders{grid-template-columns:minmax(0,1fr);gap:20px;margin-top:20px;flex:0}
+.m .folder{padding:34px 34px}
+.m .folder p{font-size:28px}
+.m .codepane{height:520px}
+.m .route{height:1080px;margin-top:40px}
+.m .route .track{left:96px;right:auto;width:8px;top:40px;bottom:40px;height:auto}
+.m .stations{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(6,minmax(0,1fr))}
+.m .st{display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;text-align:left;gap:4px 10px}
+.m .st .dot,.m .st.hot .dot{grid-row:1/3;justify-self:center;align-self:center;margin:0}
+.m .st b{font-size:38px;align-self:end}
+.m .st span{font-size:28px;max-width:none}
+.m .nets{grid-template-columns:minmax(0,1fr);gap:10px}
+.m .netlabels{gap:18px;padding:0}
+.m .nl h3{font-size:36px}
+.m .nl p{font-size:26px}
+.m #netsvg{height:660px}
+.m #necksvg{height:540px}
+.m .switch{flex:none}
+.m .wings{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:30px;flex:0}
+.m .wing{padding:24px}
+.m .wing.b svg{max-height:200px!important}
+.m .doc b{font-size:30px}
+.m .doc span{font-size:22px}
+.m .ro{font-size:18px}
+.m .prac{grid-template-columns:minmax(0,1fr);gap:30px;flex:0}
+.m .badge{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 26px;padding:30px}
+.m .badge svg.ic{grid-row:1/4}
+.m .badge p{font-size:26px}
+.m .badge .tags{margin-top:6px}
+.m .ck{font-size:31px}
+.m .bubbles{grid-template-columns:minmax(0,1fr);gap:60px}
+.m #orchsvg{height:720px}
+.m .scopes .tag{font-size:24px}
+.m #ctxsvg{position:absolute;inset:0}
+.m .ff{grid-template-columns:minmax(0,1fr);gap:20px;flex:0}
+.m #convsvg{height:300px}
+.m .quote{font-size:84px}
+.m .rx{grid-template-columns:minmax(0,1fr);gap:30px}
+.m .li{grid-template-columns:64px 28px minmax(0,1fr);font-size:29px}
+.m .li .loc{display:none}
+.m .scale .lab{grid-template-columns:minmax(0,1fr);grid-template-rows:28px auto;height:auto;gap:10px}
+.m .scale .bar{width:100%;height:28px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow),var(--green))}
+.m .scale .lab div:last-child{flex-direction:row}
+.m .merge{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:40px}
+.m .merge>svg{transform:rotate(90deg);justify-self:center;height:140px!important}
+.m .merge .li{grid-template-columns:56px 26px minmax(0,1fr) auto;font-size:27px}
+.m .mini{font-size:26px}
+.m .flow{flex-direction:column;align-items:stretch;gap:10px;margin-top:40px}
+.m .flow .arr{transform:rotate(90deg);text-align:center}
+.m .auto{flex-direction:column;align-items:flex-start;gap:0;margin-top:40px}
+.m .auto .switch{transform:scale(.6);transform-origin:left top;margin:0 0 -40px}
+.m .immu{flex:0;margin-top:40px}
+.m .cols2{flex:0}
+.m .loop{grid-template-columns:minmax(0,1fr);gap:20px}
+.m #loopsvg{width:100%;height:auto}
+.m .specs{grid-template-columns:minmax(0,1fr);gap:22px;margin-top:40px}
+.m .spec{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 24px;padding:30px}
+.m .spec svg{grid-row:1/3}
+.m .radio{grid-template-columns:minmax(0,1fr);gap:40px}
+.m .churn .f{grid-template-columns:330px minmax(0,1fr) 60px;font-size:26px}
+.m .churn .f code{font-size:24px}
+.m #cplsvg{height:520px}
+.m .immu{grid-template-columns:minmax(0,1fr);gap:40px;align-items:start}
+.m .side{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.m .side .small{grid-column:1/3}
+.m #plugsvg{height:860px}
+.m .cols2{grid-template-columns:minmax(0,1fr);gap:30px}
+.m #balsvg{height:520px}
+.m .mr ul{font-size:30px}
+.m .agree{font-size:52px}
+.m .future{grid-template-columns:minmax(0,1fr);align-content:center}
+.m .future .arr{transform:rotate(90deg)}
+.m .spectrum{margin-top:90px}
+.m .pins{display:flex;flex-wrap:wrap;gap:14px;height:auto;position:static;margin-bottom:24px}
+.m .pin{position:static;transform:translateY(18px)}
+.m .pin.on{transform:none}
+.m .owner{flex-wrap:wrap;font-size:48px;margin-top:90px}
+.m .ecgwide{height:420px;margin-top:140px}
+#stage.m~#help,body.m #help{display:none}
+@media (prefers-reduced-motion:reduce){[data-s],.switch i,.stamp,.churn .f i{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- ============ TITRE ============ -->
+<section class="slide dark" id="s-title" data-fx="ecg" data-part="" data-notes="Accueil. On va parler d'une suite d'agents de review que j'utilise au quotidien : la clinique du code. Trois temps : pourquoi, comment, et ses limites.">
+  <svg class="cross" viewBox="0 0 84 84" data-s="0"><path d="M30 6h24v24h24v24H54v24H30V54H6V30h24z" fill="#fff"/></svg>
+  <h1 data-s="0">La clinique du code</h1>
+  <p class="lead" data-s="0">Des agents de review, en post-développement, pour lire moins de code.</p>
+  <div class="ecgband"><svg class="ecg" data-beats="3" viewBox="0 0 1600 220" preserveAspectRatio="none"><path stroke="#ffffff" stroke-width="5" opacity=".9"/></svg></div>
+</section>
+
+<!-- ============ SOMMAIRE ============ -->
+<section class="slide" data-part="" data-notes="Le dossier du patient : trois chapitres. Le motif de consultation est court. Le service est la partie la plus riche. Les effets indésirables sont la partie un peu plus « négative ».">
+  <h2 data-s="0">Au programme</h2>
+  <div class="folders">
+    <div class="folder" data-tab="Première partie" data-s="0"><h3>Motif de consultation</h3><p>À quel problème répond la clinique du code, et où elle se place dans le cycle de développement.</p></div>
+    <div class="folder" data-tab="Deuxième partie" data-s="0"><h3>Le service</h3><p>Chaque agent, leur orchestration, la philosophie derrière, et comment diffuser tout ça dans une équipe.</p></div>
+    <div class="folder f3" data-tab="Troisième partie" data-s="0"><h3>Effets indésirables</h3><p>Les limites : le coût, l'organisation, et ce que les agents disent de nous.</p></div>
+  </div>
+</section>
+
+<!-- ============ PARTIE 1 ============ -->
+<section class="slide dark divider" data-fx="ecg" data-part="Motif de consultation" data-notes="Première partie, courte : les motivations.">
+  <h1 data-s="0">Motif de consultation</h1>
+  <p class="lead" data-s="0">À quel problème répond la clinique du code ?</p>
+  <p class="part" data-s="0">Première partie</p>
+  <div class="ecgband"><svg class="ecg" data-beats="2" viewBox="0 0 1600 220" preserveAspectRatio="none"><path stroke="#ffffff" stroke-width="5" opacity=".8"/></svg></div>
+</section>
+
+<section class="slide" data-part="Motif de consultation" data-notes="Les modèles sont de mieux en mieux, on leur fait confiance sur un bon nombre de choses, et on cherche à lire le moins de code possible. Mais en review, on fait en permanence des vérifications de senior : SOLID, DRY, YAGNI, Déméter. On ne s'en rend plus compte, mais elles prennent du temps. C'est ça qu'on veut déléguer à une partie agentique.">
+  <h2 data-s="0">On lit de moins en moins de code. Pas nos réflexes de senior.</h2>
+  <div class="row fill">
+    <div class="grow" style="display:flex;flex-direction:column;justify-content:center;gap:30px">
+      <p class="big" data-s="0">Les modèles sont de plus en plus fiables : on leur fait confiance, et on veut lire le moins de code possible.</p>
+      <p class="big" data-s="1">En review, on vérifie pourtant sans y penser une liste de principes. Ces checks automatiques nous prennent du temps.</p>
+      <div class="clock" data-s="2"><svg width="52" height="52" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="5"/><path d="M26 13v14l9 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>Objectif : déléguer ces checks à des agents.</div>
+    </div>
+    <div style="width:640px">
+      <div class="codepane" data-s="0">
+        <div class="cl" style="width:62%"></div><div class="cl" style="width:84%;margin-left:40px"></div><div class="cl" style="width:70%;margin-left:40px"></div><div class="cl" style="width:40%;margin-left:80px"></div><div class="cl" style="width:76%;margin-left:80px"></div><div class="cl" style="width:52%;margin-left:40px"></div><div class="cl" style="width:30%"></div><div class="cl" style="width:66%"></div><div class="cl" style="width:88%;margin-left:40px"></div><div class="cl" style="width:58%;margin-left:40px"></div><div class="cl" style="width:72%;margin-left:80px"></div><div class="cl" style="width:36%;margin-left:40px"></div><div class="cl" style="width:24%"></div>
+        <div class="chips">
+          <span class="chip" data-s="1" style="left:60px;top:70px">SOLID</span>
+          <span class="chip" data-s="1" style="left:330px;top:170px">DRY</span>
+          <span class="chip" data-s="1" style="left:110px;top:300px">YAGNI</span>
+          <span class="chip" data-s="1" style="left:290px;top:420px">Loi de Déméter</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-fx="route" data-part="Motif de consultation" data-notes="La clinique se situe en post-développement. On fait le pari que c'est là qu'on aime voir nos agents agir : le code est écrit, on veut élaguer un maximum de points avant la CI et surtout avant la review humaine.">
+  <h2 data-s="0">Elle intervient après le développement</h2>
+  <p class="lead" data-s="0">Le pari : c'est là qu'on aime voir nos agents agir, une fois le code écrit et avant qu'un humain ne le lise.</p>
+  <div class="route" data-s="0">
+    <div class="track"></div>
+    <div class="stations">
+      <div class="st"><div class="dot"></div><b>Spécification</b><span>Le besoin</span></div>
+      <div class="st"><div class="dot"></div><b>Développement</b><span>Avec l'agent</span></div>
+      <div class="st hot"><div class="dot"></div><b>Clinique du code</b><span>Review agentique</span></div>
+      <div class="st"><div class="dot"></div><b>CI</b><span>Contrôles automatisés</span></div>
+      <div class="st"><div class="dot"></div><b>Review humaine</b><span>La MR</span></div>
+      <div class="st"><div class="dot"></div><b>Merge</b><span>En production</span></div>
+    </div>
+    <div class="token"></div>
+  </div>
+</section>
+
+<section class="slide" data-fx="nets" data-steps="3" data-part="Motif de consultation" data-notes="Trois filets de sécurité. Le premier, non déterministe : notre suite d'agents, la clinique. Le deuxième, déterministe : la CI, tests unitaires et d'intégration, quality gate, dependency check, container scanning. Le dernier, humain : la review. C'est celui-là qu'on veut solliciter le moins possible.">
+  <h2 data-s="0">Trois filets de sécurité</h2>
+  <div class="nets">
+    <div class="netlabels">
+      <div class="nl" data-s="1"><span class="k">Non déterministe</span><h3>La clinique du code</h3><p>Une suite d'agents qui relit le code comme le ferait un senior.</p></div>
+      <div class="nl" data-s="2"><span class="k">Déterministe</span><h3>La CI</h3><p>Tests unitaires et d'intégration, quality gate, dependency check, container scanning.</p></div>
+      <div class="nl n3" data-s="3"><span class="k">Humain</span><h3>La review humaine</h3><p>Le dernier filet, celui qu'on cherche à solliciter le moins possible.</p></div>
+    </div>
+    <svg id="netsvg" data-mk="1.4" viewBox="0 0 760 640"></svg>
+  </div>
+</section>
+
+<section class="slide" data-fx="neck" data-part="Motif de consultation" data-notes="L'humain est le goulot d'étranglement de ces agents. On veut le faire intervenir le moins possible, et quand il intervient, qu'il passe le moins de temps possible sur le code. Donc on traite en amont le maximum de points avec les deux premiers filets.">
+  <h2 data-s="0">L'humain est le goulot d'étranglement</h2>
+  <div class="row fill">
+    <div style="width:520px;display:flex;flex-direction:column;justify-content:center;gap:34px">
+      <p class="big" data-s="1">Le solliciter le moins souvent possible.</p>
+      <p class="big" data-s="2">Et quand il intervient, qu'il passe le moins de temps possible sur le code.</p>
+      <p class="big" style="color:var(--scrub);font-weight:600" data-s="3">Donc : traiter le maximum de points en amont, par les deux premiers filets.</p>
+    </div>
+    <div class="grow"><svg id="necksvg" data-mk="1.45" viewBox="0 0 860 560"></svg></div>
+  </div>
+</section>
+
+<section class="slide" data-part="Motif de consultation" data-notes="Dernier point de cette partie : la clinique est manuelle. C'est le développeur qui décide de l'appeler ou non. C'est un levier, pas une étape imposée du pipeline.">
+  <h2 data-s="0">Un levier manuel, à la discrétion du développeur</h2>
+  <div class="row fill" style="align-items:center;gap:80px">
+    <div class="switch" data-s="0"><i></i></div>
+    <div class="grow" style="display:flex;flex-direction:column;gap:26px">
+      <p class="big" data-s="0">Post-développement : le code est écrit, on décide de le faire examiner.</p>
+      <p class="big" data-s="1">Manuel : c'est le développeur qui l'appelle, ou non. Ce n'est pas une étape imposée du pipeline.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARTIE 2 ============ -->
+<section class="slide dark divider" data-fx="ecg" data-part="Le service" data-notes="Deuxième partie, la plus riche : qui compose la clinique, comment ils sont orchestrés, et pourquoi.">
+  <h1 data-s="0">Le service</h1>
+  <p class="lead" data-s="0">Les agents, leur orchestration, la philosophie derrière.</p>
+  <p class="part" data-s="0">Deuxième partie</p>
+  <div class="ecgband"><svg class="ecg" data-beats="2" viewBox="0 0 1600 220" preserveAspectRatio="none"><path stroke="#ffffff" stroke-width="5" opacity=".8"/></svg></div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Le plan du service. Le protocole checkup avec ses deux agents primaires et le chirurgien. Intensive care, qui met le checkup en boucle. Et les spécialistes, appelés à la demande.">
+  <h2 data-s="0">Le plan du service</h2>
+  <div class="wings">
+    <div class="wing a" data-s="0">
+      <h3>Protocole checkup</h3><p class="w-sub">Les deux agents primaires, puis l'opération</p>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-therapist"/></svg><div><b>Thérapeute du code</b><span>Code de production</span></div><span class="ro">lecture seule</span></div>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-diag"/></svg><div><b>Diagnosticien des tests</b><span>Code de test</span></div><span class="ro">lecture seule</span></div>
+      <div class="arrow-d">↓</div>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-surgeon"/></svg><div><b>Chirurgien</b><span>Applique la prescription</span></div><span class="ro rw">écriture</span></div>
+    </div>
+    <div class="wing b" data-s="1">
+      <h3>Intensive care</h3><p class="w-sub">Le checkup mis en boucle</p>
+      <svg viewBox="0 0 300 300" style="width:100%;flex:1;max-height:340px"><circle cx="150" cy="150" r="104" fill="none" stroke="#ec7d0b" stroke-width="10" stroke-dasharray="560 100"/><path d="M226 66l28 4-6 28" fill="none" stroke="#ec7d0b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="146" text-anchor="middle" font-size="28" font-weight="700" fill="#10201f">checkup</text><text x="150" y="180" text-anchor="middle" font-size="22" fill="#4b5f5c">+ chirurgien</text></svg>
+    </div>
+    <div class="wing c" data-s="2">
+      <h3>Spécialistes</h3><p class="w-sub">À la demande, hors protocole</p>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-nutri"/></svg><div><b>Nutritionniste</b><span>Code mort, sur-ingénierie</span></div><span class="ro">lecture seule</span></div>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-radio"/></svg><div><b>Radiologue</b><span>Points de friction</span></div><span class="ro">lecture seule</span></div>
+      <div class="doc"><svg viewBox="0 0 54 54"><use href="#ic-immuno"/></svg><div><b>Immunologue</b><span>Sécurité</span></div><span class="ro">lecture seule</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Le thérapeute du code s'intéresse au code de production. Sa checklist, ce sont les questions qu'on se poserait en tant qu'humain pendant une review.">
+  <h2 data-s="0">Le Thérapeute du code</h2>
+  <div class="prac">
+    <div class="badge" data-s="0">
+      <svg class="ic" viewBox="0 0 54 54"><use href="#ic-therapist" style="--c:#fff"/></svg>
+      <h3>Thérapeute du code</h3>
+      <p>Examine le code de production avec la checklist d'un relecteur senior.</p>
+      <div class="tags"><span class="tag w">Agent primaire</span><span class="tag w">Lecture seule</span></div>
+    </div>
+    <div class="checks">
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Les responsabilités de cette classe sont-elles trop étendues ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Son couplage est-il cohérent avec son rôle ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Cette fonction est-elle de taille raisonnable ? A-t-elle trop de paramètres ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Y a-t-il trop de programmation défensive ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>L'immutabilité a-t-elle été mise en place ?</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Le diagnosticien des tests, même principe sur le code de test. Given / when / then, angles morts, tests tautologiques, durée d'exécution.">
+  <h2 data-s="0">Le Diagnosticien des tests</h2>
+  <div class="prac">
+    <div class="badge" data-s="0" style="background:var(--scrub2)">
+      <svg class="ic" viewBox="0 0 54 54"><use href="#ic-diag" style="--c:#fff"/></svg>
+      <h3>Diagnosticien des tests</h3>
+      <p>Examine le code de test : pertinence, robustesse, isolation.</p>
+      <div class="tags"><span class="tag w">Agent primaire</span><span class="tag w">Lecture seule</span></div>
+    </div>
+    <div class="checks">
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes tests sont-ils écrits en given / when / then ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Est-ce que j'ai des angles morts ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Y a-t-il des tests tautologiques ?</div>
+      <div class="ck" data-s="1"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#e3f2ee"/><path d="M11 21l6 6 12-13" fill="none" stroke="#0f6b63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Mes tests prennent-ils trop de temps à s'exécuter ?</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Ces deux agents forment le protocole checkup. Soit on l'appelle en fin de développement, soit on l'annonce dès le départ dans la consigne : « quand tu auras fini, tu lanceras le check-up ».">
+  <h2 data-s="0">Le protocole checkup : deux façons de le déclencher</h2>
+  <div class="bubbles">
+    <div data-s="1"><p class="when">En fin de développement</p><div class="bub">Lance le <em>checkup</em> sur la branche.</div></div>
+    <div data-s="2"><p class="when">Annoncé dès la consigne</p><div class="bub"><span class="dim">Ajoute l'export CSV des commandes…</span> Quand tu auras fini, tu lanceras le <em>check-up</em>.</div></div>
+  </div>
+  <p class="sample" data-s="2">Consignes données à titre d'exemple.</p>
+</section>
+
+<section class="slide" data-fx="orch" data-steps="2" data-part="Le service" data-notes="Les agents s'exécutent en sous-agents. La session principale leur délègue le travail avec un seul message de départ : en général le scope. Et la clinique n'impose pas de scope : toute la branche, la codebase depuis le début, le dernier commit, les trois derniers, les trois dernières features. C'est à vous de choisir.">
+  <h2 data-s="0">Des sous-agents, un seul message : le scope</h2>
+  <div class="row fill">
+    <div class="grow"><svg id="orchsvg" viewBox="0 0 1000 560"></svg></div>
+    <div style="width:380px;display:flex;flex-direction:column;justify-content:center;gap:20px">
+      <p class="big" data-s="1">La clinique n'impose pas de scope.</p>
+      <div class="scopes" data-s="2"><span class="tag">Toute la branche</span><span class="tag">La codebase depuis le début</span><span class="tag">Le dernier commit</span><span class="tag">Les 3 derniers commits</span><span class="tag">Les 3 dernières features</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-fx="noctx" data-steps="1" data-part="Le service" data-notes="C'est un parti pris. Les sous-agents n'ont pas le contexte de base : pas le raisonnement de la session principale, pas les échanges, pas le cheminement de pensée. Ils ne sont donc pas biaisés par ce contexte, et doivent faire leur propre travail.">
+  <h2 data-s="0">Un parti pris : aucun contexte partagé</h2>
+  <p class="lead" data-s="0">Les sous-agents ne voient ni le raisonnement de la session principale, ni les échanges, ni le cheminement de pensée. Ils ne sont pas biaisés par ce contexte.</p>
+  <div class="fill"><svg id="ctxsvg" viewBox="0 0 1400 460" style="width:100%;height:100%"></svg></div>
+</section>
+
+<section class="slide" data-fx="conv" data-steps="3" data-part="Le service" data-notes="C'est à la fois une force et une faiblesse. Faiblesse : ils doivent refaire le cheminement, retrouver l'intention, les raisons du code. Force : s'ils arrivent à la conclusion que le code tient la route, on a deux réflexions indépendantes qui aboutissent à la même conclusion. C'est rassurant. Et je me mets dans la situation d'un collègue qui découvre la MR sans tout le contexte.">
+  <h2 data-s="0">Une faiblesse, et surtout une force</h2>
+  <div class="ff">
+    <div class="card" data-s="1"><h3>Faiblesse</h3><p>Ils refont le cheminement : retrouver l'intention, comprendre pourquoi le code a été écrit ainsi.</p></div>
+    <svg id="convsvg" viewBox="0 0 420 340"></svg>
+    <div class="card mint" data-s="2"><h3>Force</h3><p>Deux raisonnements indépendants qui aboutissent à la même conclusion : c'est rassurant.</p></div>
+  </div>
+  <p class="big mt" style="text-align:center" data-s="3">La même situation qu'un collègue qui découvre la MR sans tout le contexte.</p>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Et plus tard, ce contexte explicatif, on ne l'aura pas toujours. Je veux un code assez qualitatif pour se passer de contexte : on prend le code pour ce qu'il est. Donc mes agents ne l'ont pas au moment de la review.">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+    <p class="quote" data-s="0">Le code doit <span>se suffire à lui-même.</span></p>
+    <p class="lead" data-s="1">Ce contexte explicatif, on ne l'aura pas toujours plus tard. Alors les agents ne l'ont pas non plus au moment de la review : on prend le code pour ce qu'il est.</p>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Comme ils sont en lecture seule, ils ne modifient rien. Ils relèvent des points, les classent par criticité, du très critique à la modification légère, et renvoient une prescription à la session principale.">
+  <h2 data-s="0">Lecture seule : ils rédigent une prescription</h2>
+  <div class="rx">
+    <div class="pad" data-s="0">
+      <div class="padh"><b>Ordonnance</b><span>Thérapeute du code · scope : branche feature/export</span></div>
+      <div class="li" data-s="1"><code>T1</code><i class="sev" style="background:var(--red)"></i><span class="txt">OrderService porte trois responsabilités</span><span class="loc">OrderService.java</span></div>
+      <div class="li" data-s="1"><code>T2</code><i class="sev" style="background:var(--orange)"></i><span class="txt">Fonction export() : sept paramètres</span><span class="loc">CsvExporter.java</span></div>
+      <div class="li" data-s="1"><code>T3</code><i class="sev" style="background:var(--yellow)"></i><span class="txt">Null checks défensifs sur des valeurs garanties</span><span class="loc">OrderMapper.java</span></div>
+      <div class="li" data-s="1"><code>T4</code><i class="sev" style="background:var(--green)"></i><span class="txt">Liste mutable exposée par un getter</span><span class="loc">Order.java</span></div>
+      <p class="sample">Constats d'exemple.</p>
+    </div>
+    <div class="scale" data-s="1"><div class="lab"><div class="bar"></div><div><span>Très critique</span><span>Modification légère</span></div></div></div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="La session principale agrège les deux prescriptions. Et là, vous gardez la main : vous pouvez refuser certains items, parce que ce sont des faux positifs, ou parce que ce n'est pas intéressant dans votre cas.">
+  <h2 data-s="0">La session principale agrège. Vous arbitrez.</h2>
+  <div class="merge">
+    <div>
+      <div class="mini" data-s="0"><b>Thérapeute du code</b>4 constats</div>
+      <div class="mini" data-s="0"><b>Diagnosticien des tests</b>3 constats</div>
+    </div>
+    <svg viewBox="0 0 120 200" data-s="1" style="width:120px;height:200px"><path d="M6 40C60 40 50 100 110 100M6 160C60 160 50 100 110 100" fill="none" stroke="#0f6b63" stroke-width="6" stroke-linecap="round"/><path d="M96 88l14 12-14 12" fill="none" stroke="#0f6b63" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="pad" data-s="1" style="position:relative;padding-bottom:40px">
+      <div class="padh"><b>Prescription consolidée</b><span>7 constats</span></div>
+      <div class="li"><code>T1</code><i class="sev" style="background:var(--red)"></i><span class="txt">OrderService porte trois responsabilités</span><span class="why">—</span></div>
+      <div class="li"><code>D1</code><i class="sev" style="background:var(--red)"></i><span class="txt">Aucun test sur l'export vide</span><span class="why">—</span></div>
+      <div class="li" data-x="2"><code>D2</code><i class="sev" style="background:var(--orange)"></i><span class="txt">Test tautologique sur le mapper</span><span class="why">Faux positif</span></div>
+      <div class="li"><code>T2</code><i class="sev" style="background:var(--orange)"></i><span class="txt">Fonction export() : sept paramètres</span><span class="why">—</span></div>
+      <div class="li" data-x="2"><code>T3</code><i class="sev" style="background:var(--yellow)"></i><span class="txt">Null checks défensifs</span><span class="why">Pas pertinent ici</span></div>
+      <div class="stamp">Validée</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Une fois la prescription validée, la session principale appelle le chirurgien. C'est un sous-agent qui ne partage pas son contexte avec la session principale ; sa seule raison d'être, c'est de faire les modifications. Et dans une certaine mesure, on peut automatiser tout le processus pour que les prescriptions soient traitées automatiquement. C'est particulièrement intéressant sur des développements maîtrisés, où vous n'avez pas besoin d'intervenir dans la boucle.">
+  <h2 data-s="0">Le Chirurgien opère</h2>
+  <div class="flow">
+    <div class="card" data-s="0"><h3>Prescription validée</h3><p>Les constats que vous avez gardés.</p></div>
+    <span class="arr" data-s="1">→</span>
+    <div class="card mint" data-s="1" style="flex:1.3"><h3 style="display:flex;align-items:center;gap:14px"><svg viewBox="0 0 54 54" width="48" height="48"><use href="#ic-surgeon"/></svg>Chirurgien</h3><p>Un sous-agent, sans le contexte de la session principale. Sa seule raison d'être : faire les modifications.</p></div>
+    <span class="arr" data-s="1">→</span>
+    <div class="card" data-s="1"><h3>Code opéré</h3><p>Les modifications prescrites, et rien d'autre.</p></div>
+  </div>
+  <div class="auto" data-s="2">
+    <div class="switch"><i></i></div>
+    <div><h3>Traitement automatique des prescriptions</h3><p class="small" style="font-size:23px;margin-top:6px">Intéressant sur des développements maîtrisés, où vous n'avez pas besoin d'intervenir dans la boucle.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-fx="loop" data-steps="2" data-part="Le service" data-notes="Un protocole complémentaire : intensive care. Le principe : mettre le checkup dans une boucle. Précision : la boucle ne traite que les constats critiques et importants, et elle est plafonnée à dix passes. Elle s'arrête quand il n'en reste plus, ou au bout des dix passes.">
+  <h2 data-s="0">Intensive care : le checkup en boucle</h2>
+  <div class="loop">
+    <svg id="loopsvg" viewBox="0 0 700 640"></svg>
+    <div style="display:flex;flex-direction:column;gap:30px">
+      <div data-s="1"><p class="small">Constats critiques et importants restants</p><p class="counter" id="loopcount">7</p><p class="small" id="looppass">Passe 1</p></div>
+      <div class="exitbox" data-s="2"><h3>On sort quand il ne reste plus de constat critique ni important</h3><p class="small" style="margin-top:8px">Avec un garde-fou : 10 passes au maximum.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Les spécialistes, toujours en lecture seule. Ils ne s'inscrivent pas dans un protocole et ont un usage beaucoup plus sporadique. Le nutritionniste traque le code mort et l'over-engineering. Le radiologue cherche les points de friction. L'immunologue regarde la sécurité.">
+  <h2 data-s="0">Les spécialistes, sur rendez-vous</h2>
+  <div class="specs">
+    <div class="spec" data-s="1"><svg viewBox="0 0 54 54"><use href="#ic-nutri"/></svg><h3>Nutritionniste</h3><p>Code mort, over-engineering, code surdimensionné par rapport à ses usages réels.</p></div>
+    <div class="spec" data-s="2"><svg viewBox="0 0 54 54"><use href="#ic-radio"/></svg><h3>Radiologue</h3><p>Les points de friction du projet, par une approche déterministe.</p></div>
+    <div class="spec" data-s="3"><svg viewBox="0 0 54 54"><use href="#ic-immuno"/></svg><h3>Immunologue</h3><p>Les failles et les mauvais patterns de sécurité.</p></div>
+  </div>
+  <div class="commons" data-s="1"><span class="tag">Lecture seule</span><span class="tag">À la demande</span><span class="tag">Usage sporadique</span></div>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Le radiologue fonctionne avec un script, donc une approche très déterministe. Il regarde les fichiers qui changent très régulièrement au fil des commits, et le ratio de couplage d'une classe : le nombre d'imports dans la classe face au nombre d'endroits où elle est importée. Ça met en exergue des points de tension, justifiés ou non. Très intéressant pour comprendre un système legacy.">
+  <h2 data-s="0">Le Radiologue : une radio de l'historique</h2>
+  <div class="radio">
+    <div class="churn" data-s="0">
+      <h3 style="margin-bottom:8px">Les fichiers qui changent sans arrêt</h3>
+      <p class="small" style="margin-bottom:14px">Modifications au fil des commits</p>
+      <div class="f hot"><code>OrderService.java</code><i style="--w:100%"></i><em>48</em></div>
+      <div class="f hot"><code>PricingRules.java</code><i style="--w:81%"></i><em>39</em></div>
+      <div class="f"><code>CsvExporter.java</code><i style="--w:44%"></i><em>21</em></div>
+      <div class="f"><code>Customer.java</code><i style="--w:27%"></i><em>13</em></div>
+      <div class="f"><code>DateUtils.java</code><i style="--w:12%"></i><em>6</em></div>
+      <p class="sample">Projet d'exemple.</p>
+    </div>
+    <div data-s="1">
+      <h3 style="margin-bottom:8px">Le ratio de couplage d'une classe</h3>
+      <p class="small">Ce qu'elle importe, face aux endroits où elle est importée</p>
+      <svg id="cplsvg" data-mk="1.4" viewBox="0 0 640 470"></svg>
+    </div>
+  </div>
+  <p class="big" style="margin-top:6px" data-s="2">Un script, donc déterministe. Il révèle des points de tension, justifiés ou non. Précieux pour lire un legacy.</p>
+</section>
+
+<section class="slide" data-part="Le service" data-notes="Le dernier né, sur une proposition de Mathias : l'immunologue. Il regarde le code sous l'angle de la sécurité, met en évidence les failles et les mauvais patterns. Ce que les agents de base ne traitent pas forcément lors d'un checkup. Il a d'ailleurs son propre point d'entrée, security-checkup.">
+  <h2 data-s="0">L'Immunologue, le dernier né</h2>
+  <div class="immu">
+    <div class="badge" data-s="0" style="background:#3d4a8a">
+      <svg class="ic" viewBox="0 0 54 54"><use href="#ic-immuno" style="--c:#fff"/></svg>
+      <h3>Immunologue</h3>
+      <p>Né d'une proposition de Mathias.</p>
+      <div class="tags"><span class="tag w">Spécialiste</span><span class="tag w">Lecture seule</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:30px">
+      <p class="big" data-s="1">Il relit le code sous l'angle de la sécurité : failles, mauvais patterns.</p>
+      <p class="big" data-s="2">Ce que le checkup ne traite pas forcément.</p>
+      <p class="big" data-s="3">Son propre point d'entrée : <code style="font:600 30px ui-monospace,Menlo,monospace;background:#eef0f8;padding:4px 12px;border-radius:8px">/security-checkup</code></p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-fx="usage" data-steps="1" data-part="Le service" data-notes="Les spécialistes sont des agents à la demande, assez rarement employés mais pertinents de temps en temps. Personnellement, après beaucoup de tickets ou d'une release à l'autre, je fais régulièrement des audits.">
+  <h2 data-s="0">Mon usage : des audits ponctuels</h2>
+  <p class="lead" data-s="0">Après une série de tickets, ou d'une release à l'autre.</p>
+  <div class="fill"><svg id="usesvg" viewBox="0 -60 1400 480"></svg></div>
+</section>
+
+<section class="slide dark" data-part="Le service" data-notes="Voilà pour le tour d'horizon. Libre à vous de vous en inspirer, de les adapter à vos besoins, de créer votre propre protocole. L'idée, c'est de présenter une façon de faire avec des agents assez génériques, pas de vous pousser à utiliser cet outil.">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:40px">
+    <p class="quote" data-s="0">Une façon de faire, pas un outil à adopter.</p>
+    <p class="lead" data-s="1">Inspirez-vous des agents, adaptez-les à vos besoins, créez votre propre protocole.</p>
+  </div>
+</section>
+
+<section class="slide" data-fx="plugin" data-steps="4" data-part="Le service" data-notes="Comment diffuser ce genre de mécanisme ? La clinique, ce sont des skills utilisés par des agents, et ces agents font partie d'un plugin, ou d'une extension selon le harnais. Le plugin permet d'installer facilement la suite dans un harnais, et garantit les mises à jour. Un super moyen de partage pour une équipe. Trois versions aujourd'hui : Claude Code, OpenCode et GitHub Copilot, ceux que j'utilise. Créer son propre plugin est très simple, et la plupart des harnais partagent ce concept.">
+  <h2 data-s="0">Diffuser : skills, agents, plugin</h2>
+  <div class="row fill">
+    <div class="grow"><svg id="plugsvg" viewBox="0 0 1000 600"></svg></div>
+    <div class="side" style="width:400px;display:flex;flex-direction:column;justify-content:center;gap:22px">
+      <div class="card mint" data-s="3"><h3>Installer</h3><p>La suite complète, facilement, dans un harnais.</p></div>
+      <div class="card mint" data-s="3"><h3>Mettre à jour</h3><p>Toute l'équipe reçoit les évolutions.</p></div>
+      <p class="small" data-s="4" style="font-size:22px">Créer son propre plugin est simple : la plupart des harnais partagent ce concept.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARTIE 3 ============ -->
+<section class="slide dark divider" data-fx="ecg" data-part="Effets indésirables" data-notes="Troisième partie, un peu plus négative : les limites.">
+  <h1 data-s="0">Effets indésirables</h1>
+  <p class="lead" data-s="0">Les limites de la clinique du code.</p>
+  <p class="part" data-s="0">Troisième partie</p>
+  <div class="ecgband"><svg class="ecg" data-beats="2" viewBox="0 0 1600 220" preserveAspectRatio="none"><path stroke="#ffffff" stroke-width="5" opacity=".8"/></svg></div>
+</section>
+
+<section class="slide" data-fx="balance" data-steps="3" data-part="Effets indésirables" data-notes="Évidence : la clinique entraîne un surcoût de tokens. On n'a rien sans rien. Ce coût est assumé ; je ne l'ai jamais mesuré, et je n'ai pas l'impression qu'il pèse au point de vouloir le mesurer. Le deal est simple : on échange des tokens contre du temps passé en MR. C'est aussi pour ça que la clinique est post-développement : c'est un levier qu'on actionne ou non. Sur des devs extrêmement simples, ça ne sert à rien de payer ce surcoût.">
+  <h2 data-s="0">On n'a rien sans rien : le coût en tokens</h2>
+  <div class="cols2">
+    <svg id="balsvg" data-mk="1.35" viewBox="0 0 720 560"></svg>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:30px">
+      <p class="big" data-s="1">Le deal : des tokens contre du temps passé en MR. Un coût assumé, jamais mesuré.</p>
+      <p class="big" data-s="2">D'où le post-développement : un levier qu'on actionne, ou non.</p>
+      <p class="big" style="color:var(--red);font-weight:600" data-s="3">Sur un développement très simple, inutile de payer le surcoût.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-part="Effets indésirables" data-notes="Sur le plan organisationnel, harmonisez les usages dans l'équipe. Pas forcément cet outil. Mais si vous concevez un agent reviewer, vous voudrez vite que vos collègues l'utilisent. Sinon, les MR qu'ils vous soumettent vous demanderont du travail en plus, et ce sera à vous, avec vos tokens, de lancer l'agent. Risque de frustration. Je n'impose la clinique à personne, mais quand Mathias me fait une MR, j'apprécie fortement qu'il l'ait passée. Sinon c'est à moi de le faire : perte de temps, de tokens, et peut-être un mauvais arbitrage. Donc : mettez-vous d'accord, puis partagez via un plugin.">
+  <h2 data-s="0">Harmoniser les usages dans l'équipe</h2>
+  <div class="cols2" style="flex:0;margin-top:44px">
+    <div class="mr ok" data-s="1"><h3>La MR de Mathias, passée en clinique</h3><ul><li>Les points de senior sont déjà traités</li><li>Je relis l'essentiel</li></ul></div>
+    <div class="mr ko" data-s="2"><h3>La MR de Mathias, sans clinique</h3><ul><li>C'est à moi de lancer l'agent, avec mes tokens</li><li>Du temps perdu, et de la frustration</li><li>Je risque de mal arbitrer ses choix</li></ul></div>
+  </div>
+  <p class="agree" data-s="3">Mettez-vous d'accord en équipe, puis partagez via un plugin.</p>
+</section>
+
+<section class="slide" data-part="Effets indésirables" data-notes="Petite parenthèse : je pense que ce genre de mécanisme est voué à disparaître à moyen terme. Aujourd'hui il accélère mon processus de review. Mais avec l'amélioration constante des modèles, je suis persuadé que ces checkups seront intégrés nativement dans les harnais, et que les modèles écriront de plus en plus un code juste du premier coup.">
+  <h2 data-s="0">Un mécanisme voué à disparaître</h2>
+  <div class="future">
+    <div class="card" data-s="0"><h3>Aujourd'hui</h3><p>La clinique accélère ma review.</p></div>
+    <span class="arr" data-s="1">→</span>
+    <div class="card mint" data-s="1"><h3>À moyen terme</h3><p>Des checkups intégrés nativement aux harnais, et des modèles qui écrivent un code juste du premier coup.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-part="Effets indésirables" data-notes="Dernier point : ces agents trahissent une certaine conception du développement. Ils portent vos préférences personnelles. Certains principes du thérapeute sont difficilement discutables : SOLID, YAGNI, DRY. D'autres sont plus clivants : je suis un grand fan de l'immutabilité et je déteste la programmation défensive, donc mon agent aussi. Ce n'est pas forcément le cas de toute mon équipe. Partager, c'est faire des compromis : votre agent ne vous appartient plus, il appartient à l'équipe et porte la philosophie de l'équipe. Contrainte évidente, mais force indéniable : il devient le reflet de votre philosophie d'équipe.">
+  <h2 data-s="0">Un agent porte une conception du développement</h2>
+  <div class="spectrum">
+    <div class="pins">
+      <div class="pin" data-s="1" style="left:6%"><span class="chip">SOLID</span></div>
+      <div class="pin" data-s="1" style="left:17%"><span class="chip">YAGNI</span></div>
+      <div class="pin" data-s="1" style="left:27%"><span class="chip">DRY</span></div>
+      <div class="pin cliv" data-s="2" style="left:58%"><span class="chip">Immutabilité</span></div>
+      <div class="pin cliv" data-s="2" style="left:84%"><span class="chip">Pas de programmation défensive</span></div>
+    </div>
+    <div class="rail" data-s="0"></div>
+    <div class="ends" data-s="0"><span>Difficilement discutable</span><span>Clivant</span></div>
+  </div>
+  <div class="owner" data-s="3"><span class="from">Mon agent</span><span>→</span><span style="color:var(--scrub)">L'agent de l'équipe, reflet de sa philosophie</span></div>
+</section>
+
+<section class="slide dark" data-fx="ecgloop" data-part="Effets indésirables" data-notes="Dernier conseil, promis. Quel que soit le mécanisme que vous mettez en place, restez critique. La clinique fonctionne très bien, mais j'ai remarqué au fil du temps qu'elle trouvera toujours quelque chose à redire sur mon code. Il faut en être conscient, et vivre avec.">
+  <h2 data-s="0" style="font-size:76px">Restez critique</h2>
+  <p class="lead" data-s="0" style="font-size:36px">La clinique trouvera toujours quelque chose à redire sur votre code. Il faut le savoir, et vivre avec.</p>
+  <div class="ecgwide"><svg viewBox="0 0 1600 300" preserveAspectRatio="none"><g id="ecgscroll"><path id="ecgl" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g></svg></div>
+</section>
+
+<section class="slide dark" data-fx="ecg" data-part="" data-notes="Merci. Place aux questions.">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px">
+    <h1 data-s="0" style="font-size:140px;font-weight:800">Merci</h1>
+    <p class="lead" data-s="0" style="font-size:38px">Des questions pour le service ?</p>
+  </div>
+  <div class="ecgband"><svg class="ecg" data-beats="3" viewBox="0 0 1600 220" preserveAspectRatio="none"><path stroke="#ffffff" stroke-width="5" opacity=".8"/></svg></div>
+</section>
+
+<div id="bar"><span id="partname"></span><div id="prog"><i></i></div><span id="num"></span></div>
+</div></div>
+
+<div id="nav"><button id="bprev" aria-label="Précédent">‹</button><button id="bnext" aria-label="Suivant">›</button><button id="bmode" aria-label="Basculer le mode mobile" title="Mode mobile (M)">▯</button></div>
+<div id="notes"></div>
+<div id="help">← → ou espace pour avancer · N pour les notes · F pour le plein écran · M pour le mode mobile</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="ic-therapist" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#0f6b63)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v12a10 10 0 0 0 20 0V8"/><path d="M24 30v6a10 10 0 0 0 20 0v-4"/><circle cx="44" cy="28" r="4"/><path d="M10 8h8M30 8h8"/></g></symbol>
+    <symbol id="ic-diag" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#0f6b63)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6v16L9 42a5 5 0 0 0 4 7h28a5 5 0 0 0 4-7L34 22V6"/><path d="M16 6h22M14 34h26"/></g></symbol>
+    <symbol id="ic-surgeon" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#d92d2d)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 46L36 18l6 6-28 28z"/><path d="M36 18l8-8a4 4 0 0 1 6 6l-8 8"/></g></symbol>
+    <symbol id="ic-nutri" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#3d4a8a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 16c-8-6-20-2-20 12 0 12 10 20 20 20s20-8 20-20c0-14-12-18-20-12z"/><path d="M27 16c0-5 3-9 8-10"/></g></symbol>
+    <symbol id="ic-radio" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#3d4a8a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="40" height="40" rx="6"/><path d="M27 13v28M19 19c4 2 12 2 16 0M18 26c5 2 13 2 18 0M19 33c4 2 12 2 16 0"/></g></symbol>
+    <symbol id="ic-immuno" viewBox="0 0 54 54"><g fill="none" stroke="var(--c,#3d4a8a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 6l17 6v13c0 11-7 19-17 23C17 44 10 36 10 25V12z"/><path d="M19 27l6 6 11-12"/></g></symbol>
+  </defs>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const stage=document.getElementById('stage');
+const slides=[...document.querySelectorAll('.slide')];
+const G=window.gsap;
+let cur=0,step=0,ctx=null,M=false,forced=false;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function fit(){const W=M?900:1600,H=M?1600:900;const s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='translate(-50%,-50%) scale('+s+')'}
+function setMode(m){if(m===M){fit();return}M=m;stage.classList.toggle('m',M);document.body.classList.toggle('m',M);document.getElementById('bmode').textContent=M?'▭':'▯';fit();if(window.__ready){drawCpl();go(cur,false,step)}}
+const portrait=()=>innerWidth<innerHeight||innerWidth<700;
+addEventListener('resize',()=>{if(!forced)setMode(portrait());else fit()});
+
+function maxStep(el){if(el.dataset.steps)return +el.dataset.steps;let m=0;el.querySelectorAll('[data-s]').forEach(n=>m=Math.max(m,+n.dataset.s));el.querySelectorAll('[data-x]').forEach(n=>m=Math.max(m,+n.dataset.x));return m}
+slides.forEach(el=>{let m=maxStep(el);el.querySelectorAll('[data-s]').forEach(n=>m=Math.max(m,+n.dataset.s));el.querySelectorAll('[data-x]').forEach(n=>m=Math.max(m,+n.dataset.x));el.dataset.max=m});
+
+function el(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
+function txt(parent,x,y,s,size,fill,anchor,weight){const sv0=parent.ownerSVGElement||parent;const mk=M&&sv0.dataset&&sv0.dataset.mk?+sv0.dataset.mk:1;const t=el('text',{x,y,'font-size':Math.round(size*mk),fill:fill||'#10201f','text-anchor':anchor||'middle','font-weight':weight||600},parent);t.textContent=s;return t}
+
+// tracé ECG
+function ecgPath(w,h,beats,offset){const base=h*.6;let d='M0 '+base;const seg=w/beats;for(let b=0;b<beats;b++){const x=b*seg+seg*(offset||.45);d+=' L'+(x-60)+' '+base+' q14 -22 28 0 L'+(x)+' '+base+' l10 18 l16 -'+(h*.55)+' l18 '+(h*.7)+' l12 -'+(h*.15)+' L'+(x+90)+' '+base+' q22 -34 44 0'}return d+' L'+w+' '+base}
+document.querySelectorAll('svg.ecg path').forEach(p=>{const b=+p.parentNode.dataset.beats||2;p.setAttribute('d',ecgPath(1600,220,b))});
+
+function apply(){
+  const s=slides[cur];
+  s.querySelectorAll('[data-s]').forEach(n=>{const k=+n.dataset.s;const was=n.classList.contains('on');const on=k<=step;if(on&&!was){const sib=[...s.querySelectorAll('[data-s="'+k+'"]')];n.style.transitionDelay=(sib.indexOf(n)*70)+'ms'}else n.style.transitionDelay='0ms';n.classList.toggle('on',on)});
+  s.querySelectorAll('[data-x]').forEach(n=>n.classList.toggle('x',+n.dataset.x<=step));
+  for(let k=1;k<=8;k++)s.classList.toggle('at'+k,k<=step);
+  const f=FX[s.dataset.fx];if(f&&G){try{f.step&&f.step(s,step)}catch(e){console.error(e)}}
+  document.getElementById('num').textContent=(cur+1)+' / '+slides.length;
+  document.getElementById('partname').textContent=s.dataset.part||'';
+  document.querySelector('#prog i').style.width=((cur+1)/slides.length*100)+'%';
+  stage.classList.toggle('ondark',s.classList.contains('dark'));
+  const nt=document.getElementById('notes');nt.innerHTML='';const b=document.createElement('b');b.textContent='Notes · ';nt.appendChild(b);nt.appendChild(document.createTextNode(s.dataset.notes||''));
+}
+
+function go(i,atEnd,keep){
+  if(i<0||i>=slides.length)return;
+  const prev=slides[cur];
+  if(ctx){ctx.revert();ctx=null}
+  prev.classList.remove('cur');
+  cur=i;const s=slides[cur];
+  step=keep!=null?Math.min(keep,+s.dataset.max):atEnd?+s.dataset.max:0;
+  s.querySelectorAll('[data-s]').forEach(n=>{n.style.transition='none';n.classList.remove('on')});
+  s.classList.add('cur');void s.offsetWidth;
+  s.querySelectorAll('[data-s]').forEach(n=>n.style.transition='');
+  if(G){ctx=G.context(()=>{
+    G.fromTo(s,{opacity:0},{opacity:1,duration:.35,ease:'power1.out'});
+    const f=FX[s.dataset.fx];if(f&&f.enter){try{f.enter(s)}catch(e){console.error(e)}}
+  },s)}
+  requestAnimationFrame(()=>apply());
+  try{history.replaceState(null,'','#slide-'+(cur+1))}catch(e){}
+}
+function next(){if(step<+slides[cur].dataset.max){step++;apply()}else go(cur+1)}
+function prev(){if(step>0){step--;apply()}else go(cur-1,true)}
+
+addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1,true);
+  else if(e.key==='n'||e.key==='N')document.getElementById('notes').classList.toggle('show');
+  else if(e.key==='m'||e.key==='M'){forced=true;setMode(!M)}
+  else if(e.key==='f'||e.key==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}}
+});
+document.getElementById('bnext').onclick=next;document.getElementById('bmode').onclick=()=>{forced=true;setMode(!M)};document.getElementById('bprev').onclick=prev;
+let tx=null,ty=null,swiped=false;
+addEventListener('touchstart',e=>{const t=e.changedTouches[0];tx=t.clientX;ty=t.clientY;swiped=false},{passive:true});
+addEventListener('touchend',e=>{if(tx==null)return;const t=e.changedTouches[0];const dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){swiped=true;dx<0?next():prev()}tx=null},{passive:true});
+stage.addEventListener('click',e=>{if(swiped){swiped=false;return}if(e.target.closest('button'))return;(e.clientX>innerWidth*.3)?next():prev()});
+
+// ===== effets par diapo =====
+const T={ink:'#10201f',soft:'#4b5f5c',scrub:'#0f6b63',mint:'#e3f2ee',line:'#cfdcd9',red:'#d92d2d',orange:'#ec7d0b',yellow:'#e8b923',green:'#2b9348'};
+const FX={};
+
+FX.ecg={enter(s){s.querySelectorAll('svg.ecg path').forEach(p=>{const L=p.getTotalLength();G.fromTo(p,{strokeDasharray:L,strokeDashoffset:L},{strokeDashoffset:0,duration:reduce?0:2.2,ease:'power2.inOut',delay:.2})})}};
+
+FX.route={enter(s){
+  const tok=s.querySelector('.token');const dots=s.querySelectorAll('.st .dot');const r=s.querySelector('.route').getBoundingClientRect();const sc=r.width/s.querySelector('.route').offsetWidth;
+  const P=i=>{const d=dots[i].getBoundingClientRect();return {x:(d.left+d.width/2-r.left)/sc-16,y:(d.top+d.height/2-r.top)/sc-16}};
+  const tl=G.timeline({delay:.5,repeat:-1,repeatDelay:.6});
+  tl.fromTo(tok,{...P(0),opacity:0},{opacity:1,duration:.2})
+    .to(tok,{...P(1),duration:.8,ease:'power2.inOut'})
+    .to(tok,{...P(2),duration:.9,ease:'power2.inOut'})
+    .to(dots[2],{scale:1.12,duration:.25,yoyo:true,repeat:3,ease:'sine.inOut'},'<.8')
+    .to(tok,{...P(3),duration:.7,ease:'power2.inOut'},'+=.4')
+    .to(tok,{...P(4),duration:.7,ease:'power2.inOut'})
+    .to(tok,{...P(5),duration:.7,ease:'power2.inOut'})
+    .to(tok,{opacity:0,duration:.3,ease:'power1.in'},'+=.3');
+}};
+
+// filets : 40 défauts tombent, chaque filet retient sa part
+FX.nets={enter(s){
+  const sv=s.querySelector('#netsvg');sv.innerHTML='';
+  const Y=[170,330,480],col=[T.scrub,T.scrub2||'#0a4f49',T.red];
+  const nets=el('g',{},sv);
+  Y.forEach((y,i)=>{const g=el('g',{class:'net',opacity:0},nets);el('path',{d:`M20 ${y} Q380 ${y+46} 740 ${y}`,fill:'none',stroke:i==2?T.red:T.scrub,'stroke-width':5},g);for(let x=40;x<740;x+=28){const yy=y+46*(1-((x-380)/360)**2)*.5;el('line',{x1:x,y1:yy-12,x2:x+14,y2:yy+12,stroke:i==2?T.red:T.scrub,'stroke-width':2,opacity:.45},g);el('line',{x1:x+14,y1:yy-12,x2:x,y2:yy+12,stroke:i==2?T.red:T.scrub,'stroke-width':2,opacity:.45},g)}});
+  el('rect',{x:0,y:584,width:760,height:56,rx:12,fill:'#fdecec'},sv);txt(sv,380,620,'En production',22,'#8f1414');
+  let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const dg=el('g',{},sv);
+  s._dots=[];for(let i=0;i<40;i++){const lvl=i<24?0:i<36?1:2;const x=50+rnd()*660;const c=el('circle',{cx:x,cy:-20,r:11,fill:T.orange},dg);s._dots.push({c,lvl,x,y:Y[lvl]+46*(1-((x-380)/360)**2)*.5-14})}
+},step(s,k){
+  const nets=s.querySelectorAll('#netsvg .net');nets.forEach((n,i)=>G.to(n,{opacity:i<k?1:0,duration:.4}));
+  if(!s._dots)return;
+  s._dots.forEach((d,i)=>{const caught=d.lvl<k;const ty=caught?d.y:600-((i*7)%22);G.killTweensOf(d.c);G.fromTo(d.c,{attr:{cy:-20}},{attr:{cy:ty},duration:caught?.7+d.lvl*.35:1.6,ease:caught?'bounce.out':'power2.in',delay:.15+(i%13)*.06})});
+}};
+
+// goulot : des MR arrivent par plusieurs voies et s'entassent devant l'humain
+FX.neck={enter(s){
+  const sv=s.querySelector('#necksvg');sv.innerHTML='';
+  el('path',{d:'M40 40 L520 230 L520 330 L40 520 Z',fill:T.mint},sv);
+  el('rect',{x:520,y:230,width:120,height:100,fill:T.mint},sv);
+  const hu=el('g',{transform:'translate(740 280)'},sv);el('circle',{cx:0,cy:-50,r:34,fill:T.ink},hu);el('path',{d:'M-56 60 Q-56 -6 0 -6 Q56 -6 56 60 Z',fill:T.ink},hu);txt(sv,740,390,'Le relecteur',22,T.ink);
+  txt(sv,150,30,'MR produites par les agents',20,T.soft,'start',500);
+  const g=el('g',{},sv);const lanes=[80,170,260,350,440,500];
+  const tl=G.timeline({repeat:-1});
+  for(let i=0;i<18;i++){const y0=lanes[i%6];const r=el('g',{opacity:0},g);el('rect',{x:-30,y:-20,width:60,height:40,rx:8,fill:'#fff',stroke:T.scrub,'stroke-width':3},r);el('path',{d:'M-18 -6h36M-18 6h24',stroke:T.scrub,'stroke-width':3,'stroke-linecap':'round'},r);
+    const qx=600-(i%9)*0;const t0=i*.45;
+    tl.fromTo(r,{x:40,y:y0,opacity:0},{opacity:1,duration:.2},t0).to(r,{x:470,y:280+((i%3)-1)*30,duration:1.2,ease:'power1.inOut'},t0).to(r,{x:580,y:280,duration:.9,ease:'power1.in'},t0+1.6+ (i%4)*.5).to(r,{opacity:0,duration:.2},'>')}
+}};
+
+FX.orch={enter(s){
+  const sv=s.querySelector('#orchsvg');sv.innerHTML='';
+  const box=(x,y,w,h,title,sub,fill)=>{const g=el('g',{},sv);el('rect',{x,y,width:w,height:h,rx:22,fill,stroke:fill==='#fff'?T.line:'none','stroke-width':2},g);txt(g,x+w/2,y+h/2-4,title,28,fill===T.scrub?'#fff':T.ink,'middle',700);txt(g,x+w/2,y+h/2+30,sub,19,fill===T.scrub?'#d5ece7':T.soft,'middle',500);return g};
+  if(M){sv.setAttribute('viewBox','0 0 800 720');
+    const bx=(x,y,w,h,l1,l2,sub,fill)=>{const g=el('g',{},sv);const dk=fill===T.scrub;el('rect',{x,y,width:w,height:h,rx:24,fill},g);txt(g,x+w/2,y+(l2?62:70),l1,36,dk?'#fff':T.ink,'middle',700);if(l2)txt(g,x+w/2,y+104,l2,36,T.ink,'middle',700);txt(g,x+w/2,y+h-28,sub,26,dk?'#d5ece7':T.soft,'middle',500)};
+    bx(180,10,440,150,'Session principale','', 'orchestre',T.scrub);
+    bx(10,500,375,200,'Thérapeute','du code','sous-agent',T.mint);bx(415,500,375,200,'Diagnosticien','des tests','sous-agent',T.mint);
+    el('path',{d:'M340 160 C340 330 200 330 200 500',fill:'none',stroke:T.line,'stroke-width':5,'stroke-dasharray':'10 12'},sv);
+    el('path',{d:'M460 160 C460 330 600 330 600 500',fill:'none',stroke:T.line,'stroke-width':5,'stroke-dasharray':'10 12'},sv);
+  }else{sv.setAttribute('viewBox','0 0 1000 560');
+  box(20,190,320,170,'Session principale','orchestre',T.scrub);
+  box(640,40,340,170,'Thérapeute du code','sous-agent',T.mint);
+  box(640,350,340,170,'Diagnosticien des tests','sous-agent',T.mint);
+  el('path',{d:'M340 260 C480 260 500 125 640 125',fill:'none',stroke:T.line,'stroke-width':4,'stroke-dasharray':'8 10'},sv);
+  el('path',{d:'M340 290 C480 290 500 435 640 435',fill:'none',stroke:T.line,'stroke-width':4,'stroke-dasharray':'8 10'},sv);}
+  const env=(id)=>{const g=el('g',{id,opacity:0},sv);el('rect',{x:-58,y:-36,width:116,height:72,rx:8,fill:'#fff',stroke:T.orange,'stroke-width':4},g);el('path',{d:'M-58 -34 L0 6 L58 -34',fill:'none',stroke:T.orange,'stroke-width':4,'stroke-linejoin':'round'},g);txt(g,0,62,'scope',M?28:20,T.orange,'middle',700);return g};
+  s._e1=env('e1');s._e2=env('e2');
+},step(s,k){
+  if(k<1)return;
+  (M?[[s._e1,[[330,210],[270,330],[210,420]]],[s._e2,[[470,210],[530,330],[590,420]]]]:[[s._e1,[[380,260],[490,200],[580,125]]],[s._e2,[[380,290],[490,360],[580,435]]]]).forEach(([e,pts],i)=>{G.killTweensOf(e);const tl=G.timeline({repeat:k===1?-1:0,repeatDelay:.8,delay:i*.25});tl.fromTo(e,{x:pts[0][0],y:pts[0][1],opacity:0},{opacity:1,duration:.3}).to(e,{x:pts[1][0],y:pts[1][1],duration:.5,ease:'none'}).to(e,{x:pts[2][0],y:pts[2][1],duration:.5,ease:'power2.out'}).to(e,{opacity:k===1?0:1,duration:.3},'+=.5')});
+}};
+
+FX.noctx={enter(s){
+  const sv=s.querySelector('#ctxsvg');sv.innerHTML='';
+  const items=['Raisonnement','Échanges avec le développeur','Cheminement de pensée'];
+  if(M){sv.setAttribute('viewBox','0 0 800 1000');
+    el('rect',{x:20,y:10,width:760,height:420,rx:28,fill:T.scrub},sv);txt(sv,400,80,'Session principale',40,'#fff','middle',700);
+    s._it=items.map((t,i)=>{const g=el('g',{},sv);el('rect',{x:70,y:120+i*95,width:660,height:76,rx:38,fill:'#ffffff26'},g);txt(g,400,170+i*95,t,32,'#fff');return g});
+    el('rect',{x:20,y:478,width:760,height:20,rx:10,fill:T.red},sv);
+    el('rect',{x:20,y:560,width:760,height:400,rx:28,fill:T.mint},sv);txt(sv,400,630,'Sous-agents',40,T.ink,'middle',700);txt(sv,400,680,'Thérapeute · Diagnosticien',30,T.soft,'middle',500);
+  }else{sv.setAttribute('viewBox','0 0 1400 460');
+  el('rect',{x:20,y:60,width:520,height:360,rx:26,fill:T.scrub},sv);txt(sv,280,110,'Session principale',30,'#fff','middle',700);
+  s._it=items.map((t,i)=>{const g=el('g',{},sv);el('rect',{x:60,y:150+i*80,width:440,height:60,rx:30,fill:'#ffffff26'},g);txt(g,280,188+i*80,t,24,'#fff');return g});
+  el('rect',{x:640,y:40,width:18,height:400,rx:9,fill:T.red},sv);
+  el('rect',{x:860,y:60,width:520,height:360,rx:26,fill:T.mint},sv);txt(sv,1120,110,'Sous-agents',30,T.ink,'middle',700);txt(sv,1120,150,'Thérapeute · Diagnosticien',22,T.soft,'middle',500);}
+  s._env=el('g',{opacity:0},sv);el('rect',{x:-58,y:-36,width:116,height:72,rx:8,fill:'#fff',stroke:T.orange,'stroke-width':4},s._env);el('path',{d:'M-58 -34 L0 6 L58 -34',fill:'none',stroke:T.orange,'stroke-width':4,'stroke-linejoin':'round'},s._env);txt(s._env,0,M?72:64,'le scope, et rien d\'autre',M?30:20,T.orange,'middle',700);
+  s._it.forEach((g,i)=>{const k=M?'y':'x';const d=M?282-95*i:120;G.timeline({repeat:-1,repeatDelay:1.2,delay:.6+i*.5}).fromTo(g,{[k]:0},{[k]:d,duration:.6,ease:'power2.in'}).to(g,{[k]:d-24,duration:.35,ease:'back.out(3)'}).to(g,{[k]:0,duration:.8,ease:'power2.inOut'},'+=.6')});
+},step(s,k){if(k<1)return;G.killTweensOf(s._env);G.timeline({repeat:-1,repeatDelay:.6}).fromTo(s._env,M?{x:400,y:420,opacity:0}:{x:560,y:250,opacity:0},{opacity:1,duration:.3}).to(s._env,M?{x:400,y:800,duration:1.1,ease:'power2.inOut'}:{x:1120,y:280,duration:1.1,ease:'power2.inOut'}).to(s._env,{opacity:0,duration:.3},'+=.8')}};
+
+FX.conv={enter(s){const sv=s.querySelector('#convsvg');sv.innerHTML='';
+  s._p1=el('path',{d:'M20 60 C160 60 200 170 330 170',fill:'none',stroke:T.scrub,'stroke-width':8,'stroke-linecap':'round'},sv);
+  s._p2=el('path',{d:'M20 280 C160 280 200 170 330 170',fill:'none',stroke:T.orange,'stroke-width':8,'stroke-linecap':'round'},sv);
+  s._dot=el('circle',{cx:360,cy:170,r:28,fill:T.green,opacity:0},sv);
+  txt(sv,20,36,'Session principale',18,T.soft,'start',600);txt(sv,20,318,'Sous-agent',18,T.soft,'start',600);
+  [s._p1,s._p2].forEach(p=>{const L=p.getTotalLength();G.set(p,{strokeDasharray:L,strokeDashoffset:L})});
+},step(s,k){if(k>=2){[s._p1,s._p2].forEach((p,i)=>G.to(p,{strokeDashoffset:0,duration:1.1,ease:'power2.inOut',delay:i*.15}));G.to(s._dot,{opacity:1,scale:1,svgOrigin:'360 170',duration:.5,ease:'back.out(2)',delay:1.1})}else if(k>=1){G.to(s._p2,{strokeDashoffset:s._p2.getTotalLength()*.5,duration:.9,ease:'power2.out'})}}};
+
+FX.loop={enter(s){const sv=s.querySelector('#loopsvg');sv.innerHTML='';
+  const cx=350,cy=330,R=230;
+  el('circle',{cx,cy,r:R,fill:'none',stroke:T.line,'stroke-width':10},sv);
+  s._arc=el('circle',{cx,cy,r:R,fill:'none',stroke:T.orange,'stroke-width':10,'stroke-linecap':'round',transform:`rotate(-90 ${cx} ${cy})`},sv);
+  const L=2*Math.PI*R;G.set(s._arc,{strokeDasharray:L,strokeDashoffset:L});s._L=L;
+  const node=(a,t,sub,fill)=>{const x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);el('circle',{cx:x,cy:y,r:74,fill},sv);txt(sv,x,y+2,t,24,fill===T.scrub?'#fff':T.ink,'middle',700);txt(sv,x,y+30,sub,17,fill===T.scrub?'#d5ece7':T.soft,'middle',500)};
+  node(-Math.PI/2,'Checkup','diagnostic',T.scrub);node(Math.PI/6,'Chirurgien','opère',T.mint);node(5*Math.PI/6,'Tests','baseline','#fff4e0');
+  txt(sv,cx,cy-6,'Intensive care',30,T.ink,'middle',800);txt(sv,cx,cy+28,'jusqu\'à guérison',20,T.soft,'middle',500);
+},step(s,k){if(k<1)return;
+  const vals=[7,4,2,0];const cnt=document.getElementById('loopcount');const ps=document.getElementById('looppass');
+  const tl=G.timeline();
+  vals.forEach((v,i)=>{tl.fromTo(s._arc,{strokeDashoffset:s._L},{strokeDashoffset:0,duration:reduce?0:1.3,ease:'power1.inOut'}).add(()=>{cnt.textContent=vals[Math.min(i+1,3)];ps.textContent=i<3?'Passe '+(i+2):'Sortie après 4 passes';cnt.style.color=vals[Math.min(i+1,3)]===0?T.green:T.scrub})});
+  if(k===1){cnt.textContent='7';ps.textContent='Passe 1';cnt.style.color=T.scrub}
+}};
+
+FX.usage={enter(s){const sv=s.querySelector('#usesvg');sv.innerHTML='';
+  if(M){sv.setAttribute('viewBox','0 0 800 1060');
+    el('line',{x1:320,y1:40,x2:320,y2:1020,stroke:T.line,'stroke-width':8,'stroke-linecap':'round'},sv);
+    const rel=[240,560,880];let seed=3;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+    for(let y=60;y<1010;y+=36){if(rel.some(v=>Math.abs(v-y)<30))continue;el('rect',{x:300+r()*10,y:y-4,width:30,height:8,rx:4,fill:T.scrub,opacity:.55},sv)}
+    txt(sv,360,70,'Tickets',30,T.soft,'start',600);
+    rel.forEach((y,i)=>{el('rect',{x:250,y:y-8,width:140,height:16,rx:8,fill:T.ink},sv);txt(sv,420,y+12,'Release '+(i+1)+'.0',38,T.ink,'start',700)});
+    s._aud=rel.map(y=>{const g=el('g',{opacity:0},sv);el('circle',{cx:130,cy:y-20,r:62,fill:'#eef0f8'},g);el('use',{href:'#ic-immuno',x:94,y:y-56,width:72,height:72},g);txt(g,130,y+82,'Audit',32,'#3d4a8a','middle',700);return g});
+    return}
+  sv.setAttribute('viewBox','0 -60 1400 480');
+  el('line',{x1:20,y1:200,x2:1380,y2:200,stroke:T.line,'stroke-width':6,'stroke-linecap':'round'},sv);
+  const rel=[330,760,1190];rel.forEach((x,i)=>{el('rect',{x:x-6,y:150,width:12,height:100,rx:6,fill:T.ink},sv);txt(sv,x,290,'Release '+(i+1)+'.0',22,T.ink,'middle',700)});
+  let seed=3;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(let x=40;x<1370;x+=34){if(rel.some(v=>Math.abs(v-x)<26))continue;el('rect',{x:x-3,y:182+r()*10,width:6,height:24,rx:3,fill:T.scrub,opacity:.55},sv)}
+  txt(sv,40,140,'Tickets',20,T.soft,'start',600);
+  s._aud=rel.map(x=>{const g=el('g',{opacity:0},sv);el('circle',{cx:x,cy:80,r:42,fill:'#eef0f8'},g);const u=el('use',{href:'#ic-immuno',x:x-24,y:56,width:48,height:48},g);txt(g,x,340,'Audit',20,'#3d4a8a','middle',700);return g});
+},step(s,k){if(k>=1)s._aud.forEach((g,i)=>G.fromTo(g,{opacity:0,y:20},{opacity:1,y:0,duration:.5,ease:'back.out(2)',delay:i*.25}))}};
+
+// imbrication skills → agents → plugin → harnais
+FX.plugin={enter(s){const sv=s.querySelector('#plugsvg');sv.innerHTML='';
+  s._g=[];const L=(k)=>{const g=el('g',{opacity:0},sv);s._g[k]=s._g[k]||[];s._g[k].push(g);return g};
+  if(M){sv.setAttribute('viewBox','0 0 800 860');
+    const pl=L(3);el('rect',{x:10,y:50,width:780,height:580,rx:30,fill:'none',stroke:T.scrub,'stroke-width':6},pl);el('rect',{x:34,y:22,width:200,height:56,rx:14,fill:T.scrub},pl);txt(pl,134,61,'Plugin',32,'#fff','middle',700);
+    ['Thérapeute','Diagnosticien','Chirurgien'].forEach((a,i)=>{const y=100+i*172;const g=L(2);el('rect',{x:40,y,width:720,height:150,rx:20,fill:T.mint},g);txt(g,70,y+50,'Agent · '+a,34,T.ink,'start',700);
+      for(let j=0;j<3;j++){const c=L(1);el('rect',{x:70+j*225,y:y+76,width:200,height:56,rx:12,fill:'#fff',stroke:T.orange,'stroke-width':3},c);txt(c,170+j*225,y+114,'skill',30,T.orange,'middle',700)}});
+    ['Claude Code','OpenCode','GitHub Copilot'].forEach((h,i)=>{const x=10+i*268;const g=L(4);el('path',{d:`M400 630 C400 680 ${x+122} 680 ${x+122} 720`,fill:'none',stroke:T.line,'stroke-width':5},g);el('rect',{x,y:720,width:244,height:130,rx:20,fill:'#fff',stroke:T.ink,'stroke-width':3},g);txt(g,x+122,778,h,29,T.ink,'middle',700);txt(g,x+122,818,'harnais',24,T.soft,'middle',500)});
+    return}
+  sv.setAttribute('viewBox','0 0 1000 600');
+  const pl=L(3);el('rect',{x:20,y:80,width:540,height:440,rx:28,fill:'none',stroke:T.scrub,'stroke-width':5},pl);el('rect',{x:40,y:56,width:170,height:44,rx:12,fill:T.scrub},pl);txt(pl,125,86,'Plugin',22,'#fff','middle',700);
+  const agents=['Thérapeute','Diagnosticien','Chirurgien'];
+  agents.forEach((a,i)=>{const y=120+i*130;const g=L(2);el('rect',{x:60,y,width:460,height:110,rx:18,fill:T.mint},g);txt(g,80,y+38,'Agent · '+a,22,T.ink,'start',700);
+    for(let j=0;j<3;j++){const c=L(1);el('rect',{x:80+j*140,y:y+56,width:124,height:38,rx:10,fill:'#fff',stroke:T.orange,'stroke-width':3},c);txt(c,142+j*140,y+82,'skill',18,T.orange,'middle',700)}});
+  const hs=['Claude Code','OpenCode','GitHub Copilot'];
+  hs.forEach((h,i)=>{const y=110+i*150;const g=L(4);el('path',{d:`M560 300 C640 300 640 ${y+50} 700 ${y+50}`,fill:'none',stroke:T.line,'stroke-width':4},g);el('rect',{x:700,y,width:280,height:100,rx:18,fill:'#fff',stroke:T.ink,'stroke-width':3},g);txt(g,840,y+46,h,24,T.ink,'middle',700);txt(g,840,y+76,'harnais',17,T.soft,'middle',500)});
+},step(s,k){if(!s._g)return;s._g.forEach((arr,lvl)=>{if(!arr)return;arr.forEach((g,i)=>{G.to(g,{opacity:lvl<=k?1:0,y:lvl<=k?0:(lvl===1?-30:12),duration:.5,ease:'power3.out',delay:lvl<=k?i*.05:0})})})}};
+
+FX.balance={enter(s){const sv=s.querySelector('#balsvg');sv.innerHTML='';
+  el('path',{d:'M360 120 L330 500 L390 500 Z',fill:T.ink},sv);el('rect',{x:240,y:500,width:240,height:24,rx:12,fill:T.ink},sv);
+  s._beam=el('g',{},sv);el('rect',{x:80,y:112,width:560,height:16,rx:8,fill:T.ink},s._beam);el('circle',{cx:360,cy:120,r:18,fill:T.orange},s._beam);
+  const pan=(x,label,fill,sub)=>{const g=el('g',{},s._beam);el('line',{x1:x,y1:120,x2:x-70,y2:290,stroke:T.soft,'stroke-width':3},g);el('line',{x1:x,y1:120,x2:x+70,y2:290,stroke:T.soft,'stroke-width':3},g);el('path',{d:`M${x-100} 290 Q${x} 350 ${x+100} 290 Z`,fill},g);txt(g,x,390,label,28,T.ink,'middle',800);txt(g,x,424,sub,19,T.soft,'middle',500);return g};
+  s._pl=pan(140,'Tokens','#fde3c8','le surcoût');s._pr=pan(580,'Temps de MR','#d6efe8','gagné en review');
+  s._coins=el('g',{},sv);for(let i=0;i<5;i++)el('ellipse',{cx:140+(i%3-1)*34,cy:282-Math.floor(i/3)*16,rx:20,ry:8,fill:T.orange},s._coins);
+  s._beam.appendChild(s._coins);
+},step(s,k){G.to(s._beam,{rotation:k>=1?-7:0,svgOrigin:'360 120',duration:1.1,ease:'elastic.out(1,.5)'});[s._pl,s._pr].forEach((p,i)=>G.to(p,{rotation:k>=1?7:0,svgOrigin:(i?580:140)+' 120',duration:1.1,ease:'elastic.out(1,.5)'}))}};
+
+FX.ecgloop={enter(s){const p=s.querySelector('#ecgl');let d='M0 180';const w=1600;for(let x=0;x<w*2;x+=400){d+=` L${x+150} 180 q14 -24 28 0 L${x+200} 180 l10 18 l16 -150 l18 190 l12 -40 L${x+290} 180 q22 -40 44 0 L${x+400} 180`}p.setAttribute('d',d);G.fromTo(s.querySelector('#ecgscroll'),{x:0},{x:-1600,duration:reduce?0:6,ease:'none',repeat:-1})}};
+
+// couplage (radiologue)
+function drawCpl(){const s=document.querySelector('#cplsvg');if(s){s.innerHTML='';s.setAttribute('viewBox',M?'-80 0 800 490':'0 0 640 470');const cx=320,cy=235;
+  const ins=[[80,60,'InvoiceController'],[60,190,'CheckoutFlow'],[80,320,'ReportJob'],[200,420,'AdminApi']];
+  const outs=[[560,70,'Repository'],[580,170,'PriceCalc'],[590,270,'Mailer'],[570,370,'AuditLog'],[470,440,'Clock']];
+  ins.forEach(([x,y,n])=>{el('line',{x1:x+40,y1:y,x2:cx-70,y2:cy,stroke:T.scrub,'stroke-width':3,'marker-end':'url(#ah)'},s);txt(s,x,y-12,n,16,T.soft,'middle',600)});
+  outs.forEach(([x,y,n])=>{el('line',{x1:cx+70,y1:cy,x2:x-40,y2:y,stroke:T.orange,'stroke-width':3,'marker-end':'url(#ah2)'},s);txt(s,x,y-12,n,16,T.soft,'middle',600)});
+  const d=el('defs',{},s);const m=el('marker',{id:'ah',markerWidth:10,markerHeight:10,refX:8,refY:5,orient:'auto'},d);el('path',{d:'M0 0L10 5L0 10z',fill:T.scrub},m);const m2=el('marker',{id:'ah2',markerWidth:10,markerHeight:10,refX:8,refY:5,orient:'auto'},d);el('path',{d:'M0 0L10 5L0 10z',fill:T.orange},m2);
+  el('rect',{x:cx-(M?115:80),y:cy-(M?56:46),width:M?230:160,height:M?112:92,rx:18,fill:T.ink},s);txt(s,cx,cy-6,'OrderService',20,'#fff','middle',700);txt(s,cx,cy+24,'la classe',16,'#cfe0dc','middle',500);
+  txt(s,110,M?480:465,'Importée par : 4',20,T.scrub,'middle',700);txt(s,560,M?480:465,'Importe : 5',20,T.orange,'middle',700);
+}}
+
+// barres de churn : largeur pilotée par le pas
+new MutationObserver(()=>{document.querySelectorAll('.churn').forEach(c=>{const on=c.classList.contains('on');c.querySelectorAll('i').forEach(i=>i.style.width=on?i.style.getPropertyValue('--w'):'0')})}).observe(stage,{attributes:true,subtree:true,attributeFilter:['class']});
+
+M=portrait();stage.classList.toggle('m',M);document.body.classList.toggle('m',M);document.getElementById('bmode').textContent=M?'▭':'▯';fit();drawCpl();window.__ready=true;
+const h=/^#slide-(\d+)$/.exec(location.hash);
+go(h?Math.min(slides.length-1,Math.max(0,+h[1]-1)):0);
+}
+</script>
+</body>
+</html>
