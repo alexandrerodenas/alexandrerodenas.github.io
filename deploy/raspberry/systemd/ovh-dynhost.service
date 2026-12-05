@@ -1,0 +1,13 @@
+[Unit]
+Description=Met à jour le DynHost OVH avec l'IP publique
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ovh-dynhost
+StateDirectory=site-deploy
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

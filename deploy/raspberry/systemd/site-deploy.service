@@ -1,0 +1,15 @@
+[Unit]
+Description=Publie le site perso depuis GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=site-deploy
+Group=site-deploy
+ExecStart=/usr/local/bin/site-deploy
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/site /srv/site
