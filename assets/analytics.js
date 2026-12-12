@@ -1,17 +1,10 @@
-// Mesure d'audience avec GoatCounter : sans cookie, sans données personnelles,
-// donc pas de bandeau de consentement nécessaire.
-// Pour activer : créer un compte gratuit sur https://www.goatcounter.com,
-// puis remplacer la valeur ci-dessous par le code choisi (ex. 'alexandrerodenas').
-// Tant que le code est vide, rien n'est chargé ni envoyé.
-const GOATCOUNTER_CODE = 'rodenasalexandre';
-
+// Mesure d'audience avec GoatCounter auto-hébergé sur le Pi : sans cookie,
+// sans données personnelles, donc pas de bandeau de consentement nécessaire.
 (() => {
-  if (!GOATCOUNTER_CODE) return;
-
   const s = document.createElement('script');
   s.async = true;
-  s.src = 'https://gc.zgo.at/count.js';
-  s.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+  s.src = '/count.js';
+  s.dataset.goatcounter = 'https://alexandrerodenas.fr/count';
   document.head.appendChild(s);
 
   // Clic sur un .apk → événement « apk/<fichier> » ; clic vers un autre site → « out/<hôte><chemin> »
