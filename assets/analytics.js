@@ -14,11 +14,16 @@ const GOATCOUNTER_CODE = 'rodenasalexandre';
   s.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
   document.head.appendChild(s);
 
-  // Chaque clic sur un lien .apk est compté comme un événement « apk/<fichier> »
+  // Clic sur un .apk → événement « apk/<fichier> » ; clic vers un autre site → « out/<hôte><chemin> »
   document.addEventListener('click', (e) => {
-    const link = e.target.closest('a[href$=".apk"]');
+    const link = e.target.closest('a[href]');
     if (!link || !window.goatcounter?.count) return;
-    const file = link.getAttribute('href').split('/').pop();
-    window.goatcounter.count({ path: `apk/${file}`, title: `Téléchargement ${file}`, event: true });
+    const url = new URL(link.href, location.href);
+    if (url.pathname.endsWith('.apk')) {
+      const file = url.pathname.split('/').pop();
+      window.goatcounter.count({ path: `apk/${file}`, title: `Téléchargement ${file}`, event: true });
+    } else if (url.protocol.startsWith('http') && url.hostname !== location.hostname) {
+      window.goatcounter.count({ path: `out/${url.hostname}${url.pathname}`, title: `Sortie ${url.hostname}`, event: true });
+    }
   });
 })();
